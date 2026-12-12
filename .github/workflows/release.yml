@@ -1,0 +1,77 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Build, Attest & Publish Release
+    runs-on: windows-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Setup MSVC x64
+        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1
+        with:
+          arch: x64
+
+      - name: Build Release & Selftest
+        shell: pwsh
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --config Release
+          $p = Start-Process -FilePath ".\build\Snowling.exe" -ArgumentList "--selftest" -Wait -PassThru -NoNewWindow -RedirectStandardOutput "selftest.txt"
+          Get-Content selftest.txt
+          if ($p.ExitCode -ne 0) { exit $p.ExitCode }
+
+      - name: Package Zip & SHA256SUMS
+        shell: pwsh
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          $stage = "dist\Snowling-$tag-win64"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          Copy-Item "build\Snowling.exe" "$stage\Snowling.exe"
+          Copy-Item "README.md" "$stage\README.md"
+          Copy-Item "LICENSE" "$stage\LICENSE"
+          $zip = "dist\Snowling-$tag-win64.zip"
+          Compress-Archive -Path "$stage\*" -DestinationPath $zip -Force
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  Snowling-$tag-win64.zip" | Out-File -Encoding ascii "dist\SHA256SUMS.txt"
+
+      - name: Extract Release Notes from CHANGELOG.md
+        shell: pwsh
+        run: |
+          $ver = $env:GITHUB_REF_NAME.TrimStart('v')
+          $lines = Get-Content CHANGELOG.md
+          $inSection = $false
+          $notes = @()
+          foreach ($l in $lines) {
+            if ($l -match "^## \[$([regex]::Escape($ver))\]") { $inSection = $true; continue }
+            if ($inSection -and $l -match "^## \[") { break }
+            if ($inSection) { $notes += $l }
+          }
+          if ($notes.Count -eq 0) { $notes = @("Release $($env:GITHUB_REF_NAME)") }
+          $notes -join "`n" | Out-File -Encoding utf8 "dist\RELEASE_NOTES.md"
+
+      - name: Attest Build Provenance
+        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2
+        with:
+          subject-path: "dist/Snowling-*-win64.zip"
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626b0e65266b0e65 # v2
+        with:
+          body_path: "dist/RELEASE_NOTES.md"
+          files: |
+            dist/Snowling-*-win64.zip
+            dist/SHA256SUMS.txt

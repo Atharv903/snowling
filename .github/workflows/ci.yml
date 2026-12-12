@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Build & Selftest (Release x64)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Setup MSVC x64
+        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1
+        with:
+          arch: x64
+
+      - name: Configure & Build (Release)
+        shell: pwsh
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --config Release
+
+      - name: Run --selftest
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath ".\build\Snowling.exe" -ArgumentList "--selftest" -Wait -PassThru -NoNewWindow -RedirectStandardOutput "selftest.txt"
+          Get-Content selftest.txt
+          if ($p.ExitCode -ne 0) { exit $p.ExitCode }
+
+      - name: Upload Release Artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: Snowling-win64-Release
+          path: build/Snowling.exe
+
+  asan-debug:
+    name: Build & Selftest (Debug + ASan)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Setup MSVC x64
+        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1
+        with:
+          arch: x64
+
+      - name: Configure & Build (Debug + ASan)
+        shell: pwsh
+        run: |
+          cmake -S . -B build_asan -G Ninja -DCMAKE_BUILD_TYPE=Debug -DSNOWLING_ASAN=ON
+          cmake --build build_asan -j 2
+
+      - name: Run --selftest under ASan
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath ".\build_asan\Snowling.exe" -ArgumentList "--selftest" -Wait -PassThru -NoNewWindow -RedirectStandardOutput "selftest_asan.txt"
+          Get-Content selftest_asan.txt
+          if ($p.ExitCode -ne 0) { exit $p.ExitCode }

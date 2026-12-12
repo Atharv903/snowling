@@ -1,0 +1,54 @@
+name: Bug Report
+description: Report a rendering, window tracking, performance, or crash issue in Snowling.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: Clear description of the problem.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      placeholder: |
+        1. Launch Snowling.exe
+        2. ...
+    validations:
+      required: true
+  - type: input
+    id: windows_build
+    attributes:
+      label: Windows Version / Build
+      placeholder: "e.g. Windows 11 24H2 (Build 26100)"
+    validations:
+      required: true
+  - type: input
+    id: gpu
+    attributes:
+      label: GPU & Driver Version
+      placeholder: "e.g. Intel Iris Xe / NVIDIA GTX 1650 (566.xx)"
+    validations:
+      required: true
+  - type: input
+    id: monitors
+    attributes:
+      label: Monitor Count, Resolution & DPI Scaling
+      placeholder: "e.g. 2 monitors: 1920x1080 @ 100%, 3840x2160 @ 150%"
+  - type: dropdown
+    id: taskbar
+    attributes:
+      label: Taskbar Position & Auto-Hide
+      options:
+        - Bottom (always visible)
+        - Bottom (auto-hide)
+        - Top
+        - Left / Right
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error Log (if any)
+      description: Paste any relevant lines from %LOCALAPPDATA%\Snowling\logs\snowling.log (remove personal paths if present).
