@@ -1,0 +1,42 @@
+# Build artifacts & CMake
+build/
+build_*/
+out/
+.vs/
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+CTestTestfile.cmake
+*.dir/
+
+# Binaries & debug symbols
+*.exe
+*.dll
+*.lib
+*.exp
+*.pdb
+*.ilk
+*.obj
+*.o
+*.res
+*.tlog
+
+# Generated shader headers
+generated/
+
+# Runtime user data, logs, caches & security audit
+logs/
+cache/
+audit/
+config.json
+state.json
+*.log
+*.tmp
+
+# IDE & OS
+.vscode/
+.idea/
+*.user
+*.suo
+.DS_Store
+Thumbs.db
