@@ -69,7 +69,7 @@ jobs:
           subject-path: "dist/Snowling-*-win64.zip"
 
       - name: Publish GitHub Release
-        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626b0e65266b0e65 # v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           body_path: "dist/RELEASE_NOTES.md"
           files: |
